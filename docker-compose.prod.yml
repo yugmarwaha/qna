@@ -1,0 +1,142 @@
+# Production stack for a single VM. A deploy step copies this file to
+# /srv/app/docker-compose.yml and sets CI_REGISTRY_IMAGE and IMAGE_TAG.
+# Secrets come from /srv/app/.env on the VM, never from this file.
+# No service publishes a port except nginx on 80.
+services:
+  nginx:
+    image: ${CI_REGISTRY_IMAGE}/nginx:${IMAGE_TAG}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - qna_network
+
+  backend:
+    image: ${CI_REGISTRY_IMAGE}/backend:${IMAGE_TAG}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - APP_ENV=production
+      - UPLOAD_DIR=/data/uploads
+    volumes:
+      - resource_uploads:/data/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      # service_started, not service_healthy: Infinity can take minutes to load its
+      # models, and the board must not wait for it. RAG calls return 503 until ready.
+      ollama:
+        condition: service_started
+      infinity:
+        condition: service_started
+      chromadb:
+        condition: service_started
+    networks:
+      - qna_network
+    # Run migrations first. On a fresh database the backend has no schema without them.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*'"
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: qna
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - qna_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "app_user", "-p${MYSQL_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 45s
+
+  redis:
+    image: redis:7.0-alpine
+    restart: unless-stopped
+    networks:
+      - qna_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: redis-server --appendonly yes --appendfsync everysec --maxmemory 512mb --maxmemory-policy allkeys-lru
+
+  # Generation. Pull each model once on the VM:
+  #   sudo docker exec <ollama-container> ollama pull qwen2.5:1.5b
+  ollama:
+    image: ollama/ollama:0.40.3
+    restart: unless-stopped
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_KEEP_ALIVE: 30m
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - qna_network
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Embeddings. Built and pushed by CI from infinity/Dockerfile (same as development).
+  infinity:
+    image: ${CI_REGISTRY_IMAGE}/infinity:${IMAGE_TAG}
+    restart: unless-stopped
+    command: >
+      v2
+      --model-id sentence-transformers/all-MiniLM-L6-v2
+      --model-id Alibaba-NLP/gte-Qwen2-1.5B-instruct
+      --engine torch
+      --engine torch
+      --batch-size 16
+      --port 7997
+    volumes:
+      - infinity_cache:/app/.cache
+    networks:
+      - qna_network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7997/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 600s
+
+  # Vector store. Keep chromadb-client in backend/requirements.txt at the same version.
+  chromadb:
+    image: chromadb/chroma:1.5.9
+    restart: unless-stopped
+    volumes:
+      - chroma_data:/data
+    networks:
+      - qna_network
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/8000' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  mysql_data:
+  ollama_models:
+  infinity_cache:
+  chroma_data:
+  resource_uploads:
+
+networks:
+  qna_network:
+    driver: bridge

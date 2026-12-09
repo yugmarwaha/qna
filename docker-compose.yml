@@ -1,0 +1,154 @@
+services:
+  nginx:
+    image: nginx:1.25-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.dev.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend/student/dist:/usr/share/nginx/html/student:ro
+      - ./frontend/staff/dist:/usr/share/nginx/html/staff:ro
+      - ./frontend/admin/dist:/usr/share/nginx/html/admin:ro
+    depends_on:
+      - backend
+    networks:
+      - qna_network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    # On a fresh database the backend's startup waits (retrying in-process)
+    # until `alembic upgrade head` has created the schema; the restart policy
+    # additionally covers hard crashes.
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - APP_ENV=development
+      - UPLOAD_DIR=/data/uploads
+    volumes:
+      - ./backend:/app
+      - resource_uploads:/data/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      # service_started, not service_healthy: Infinity can take minutes to
+      # load gte-Qwen2, and the board must not wait for it. RAG calls fail
+      # with a 503 until the services are ready.
+      ollama:
+        condition: service_started
+      infinity:
+        condition: service_started
+      chromadb:
+        condition: service_started
+    networks:
+      - qna_network
+    command: uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: qna
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - qna_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "app_user", "-p${MYSQL_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 45s
+
+  redis:
+    image: redis:7.0-alpine
+    networks:
+      - qna_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: redis-server --appendonly yes --appendfsync everysec --maxmemory 512mb --maxmemory-policy allkeys-lru
+
+  # Generation. Models are pulled by hand, once per machine:
+  #   docker compose exec ollama ollama pull qwen2.5:1.5b
+  # No published port: a host Ollama often already uses 11434.
+  ollama:
+    image: ollama/ollama:0.40.3
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_KEEP_ALIVE: 30m
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - qna_network
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Embeddings. Built from michaelf34/infinity:0.0.77-cpu (see infinity/Dockerfile).
+  # The CPU image is amd64 only; on Apple Silicon it runs under emulation.
+  # Port 7997 is published on localhost for scripts/check_embeddings.py.
+  infinity:
+    build:
+      context: ./infinity
+    platform: linux/amd64
+    command: >
+      v2
+      --model-id sentence-transformers/all-MiniLM-L6-v2
+      --model-id Alibaba-NLP/gte-Qwen2-1.5B-instruct
+      --engine torch
+      --engine torch
+      --batch-size 16
+      --port 7997
+    ports:
+      - "127.0.0.1:7997:7997"
+    volumes:
+      - infinity_cache:/app/.cache
+    networks:
+      - qna_network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7997/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 600s
+
+  # Vector store. Keep chromadb-client in backend/requirements.txt at the same version.
+  chromadb:
+    image: chromadb/chroma:1.5.9
+    volumes:
+      - chroma_data:/data
+    networks:
+      - qna_network
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/8000' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  mysql_data:
+  ollama_models:
+  infinity_cache:
+  chroma_data:
+  resource_uploads:
+
+networks:
+  qna_network:
+    driver: bridge
