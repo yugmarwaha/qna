@@ -1,0 +1,29 @@
+{
+  "description": "Calibration questions for picking the similarity threshold (design 4.10). Kept apart from ground_truth.json so the threshold is not tuned on the test set. In-scope questions are worded differently from the ground truth.",
+  "in_scope": [
+    "How much is the final exam worth?",
+    "How many quiz scores are dropped?",
+    "Can I use a grace day on a quiz?",
+    "What can I bring to the final exam?",
+    "Which Node.js version should I install before the first lab?",
+    "When is the Weather Dashboard due?",
+    "Why does the weather proxy return imperial results for a metric search?",
+    "What should the dashboard show while the forecast is loading?",
+    "How does a chat message get from one client to the others?",
+    "What does a client send when it reconnects to the chat server?",
+    "Why do I get different answers from a model at temperature 0?",
+    "Can I budget a prompt with another model's token count?"
+  ],
+  "out_of_scope": [
+    "What is the best pizza topping?",
+    "What is the capital of France?",
+    "How do I bake sourdough bread?",
+    "Who won the football world cup in 2018?",
+    "How do I reset my streaming service password?",
+    "What is the weather like today?",
+    "How much does a monthly bus pass cost?",
+    "What time does the library close?",
+    "How do I train for a marathon?",
+    "What is the meaning of life?"
+  ]
+}

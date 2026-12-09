@@ -1,0 +1,118 @@
+{
+  "description": "Ground-truth question set for the RAG configuration comparison. Every expected_source and expected_answer below comes from the synthetic files in eval/sample_data/ (a fictional course) or from the threads seeded by scripts/seed_demo.py. Ingest sample_data/ into a course through the upload path before running the harness.",
+  "questions": [
+    {
+      "id": "q01",
+      "question": "How many grace days does each student get, and what do they cover?",
+      "resource_type": "syllabus",
+      "expected_source": "eval/sample_data/web/syllabus.html",
+      "expected_source_section": "Late Policy — Grace Days",
+      "expected_answer": "Each student has 4 grace days for the term. A grace day waives the late deduction for one day on an assignment; grace days do not apply to quizzes or the final exam."
+    },
+    {
+      "id": "q02",
+      "question": "What is the latest I can hand in an assignment, even with grace days left?",
+      "resource_type": "syllabus",
+      "expected_source": "eval/sample_data/web/syllabus.html",
+      "expected_source_section": "Late Policy — Grace Days",
+      "expected_answer": "No assignment is accepted more than 3 days after its due date, even if you have grace days left."
+    },
+    {
+      "id": "q03",
+      "question": "Can I use an AI assistant during the final exam?",
+      "resource_type": "syllabus",
+      "expected_source": "eval/sample_data/web/syllabus.html",
+      "expected_source_section": "AI Use Policy",
+      "expected_answer": "No. AI tools are allowed on the assignments (if you record how you used them) but not during quizzes or the final exam."
+    },
+    {
+      "id": "q04",
+      "question": "When is the Chat Server assignment due?",
+      "resource_type": "schedule",
+      "expected_source": "eval/sample_data/web/schedule.html",
+      "expected_source_section": "Week 9",
+      "expected_answer": "Friday of week 9, at 11:59 PM local time."
+    },
+    {
+      "id": "q05",
+      "question": "By week 6, how many services does the Docker Compose stack have, and what got added?",
+      "resource_type": "schedule",
+      "expected_source": "eval/sample_data/web/schedule.html",
+      "expected_source_section": "Week 6",
+      "expected_answer": "Three services: the web app, PostgreSQL and Redis. Redis is added in week 6 for presence and pub/sub."
+    },
+    {
+      "id": "q06",
+      "question": "What bug do I have to fix in the Weather Dashboard proxy?",
+      "resource_type": "repo_markdown",
+      "expected_source": "eval/sample_data/repo/weather-dashboard/README.md",
+      "expected_source_section": "Task 1: Fix the Cache Bug",
+      "expected_answer": "The forecast cache key uses only the city name, so a search in different units returns a stale cached result. The key must include the city and the unit system, with a test that fails before the fix."
+    },
+    {
+      "id": "q07",
+      "question": "Which checks must pass before a Chat Server pull request can be approved?",
+      "resource_type": "repo_markdown",
+      "expected_source": "eval/sample_data/repo/chat-server/README.md",
+      "expected_source_section": "Task 2: Keep the CI Pipeline Green",
+      "expected_answer": "Three checks: npm run lint (ESLint), npm run typecheck (tsc --noEmit) and npm test (Vitest unit and WebSocket integration tests)."
+    },
+    {
+      "id": "q08",
+      "question": "In the Chat Server, where does the live state live versus the permanent record of messages?",
+      "resource_type": "repo_markdown",
+      "expected_source": "eval/sample_data/repo/chat-server/docs/realtime.md",
+      "expected_source_section": "The parts",
+      "expected_answer": "Live state (presence and pub/sub relay between gateways) lives in Redis and is cleared on restart. The permanent record is the messages table in PostgreSQL."
+    },
+    {
+      "id": "q09",
+      "question": "What does temperature control, and what happens near 0 versus above 1.5?",
+      "resource_type": "repo_pdf",
+      "expected_source": "eval/sample_data/repo/lecture-notes/llm-basics.pdf",
+      "expected_source_section": "Temperature and Sampling",
+      "expected_answer": "Temperature scales the output probabilities before sampling. Near 0 the model almost always picks the most likely token; above about 1.5 unlikely tokens are picked often and the text becomes incoherent."
+    },
+    {
+      "id": "q10",
+      "question": "Is a language model fully deterministic at temperature 0?",
+      "resource_type": "repo_pdf",
+      "expected_source": "eval/sample_data/repo/lecture-notes/llm-basics.pdf",
+      "expected_source_section": "Temperature 0 Is Not Fully Deterministic",
+      "expected_answer": "No. Batching and floating-point differences can change scores slightly so ties can go either way; set a fixed seed too when you need repeatable output."
+    },
+    {
+      "id": "q11",
+      "question": "Does a token count from one model's tokenizer transfer to a different model?",
+      "resource_type": "repo_pdf",
+      "expected_source": "eval/sample_data/repo/lecture-notes/llm-basics.pdf",
+      "expected_source_section": "Token Counts Are Not Universal",
+      "expected_answer": "No. Each model family has its own tokenizer, so the same text can have different token counts; don't reuse a count across models."
+    },
+    {
+      "id": "q12",
+      "question": "My migrations are stuck in a bad state in development — what's the safe way to reset?",
+      "resource_type": "historical_qa",
+      "expected_source": "in-app thread (seeded by scripts/seed_demo.py)",
+      "expected_source_section": "\"alembic upgrade head fails with 'table already exists' — how do I reset?\"",
+      "expected_answer": "In development it's safe to nuke the volume and start clean: docker compose down -v (removes the MySQL volume), then docker compose up --build, then docker compose run --rm backend alembic upgrade head again. Don't do this against anything with data you care about — -v is destructive."
+    },
+    {
+      "id": "q13",
+      "question": "What's the actual difference between CLAUDE.md and .claude/settings.json?",
+      "resource_type": "historical_qa",
+      "expected_source": "in-app thread (seeded by scripts/seed_demo.py)",
+      "expected_source_section": "\"What's the actual difference between CLAUDE.md and .claude/settings.json?\"",
+      "expected_answer": "CLAUDE.md is prose, auto-loaded at session start, for codebase overview/conventions/behavioral rules. .claude/settings.json is structured config — permissions, hooks, environment variables. There's no 'rules' field in settings.json; behavioral rules always belong in CLAUDE.md prose."
+    },
+    {
+      "id": "q14",
+      "question": "What's the best pizza topping?",
+      "resource_type": "no_match",
+      "expected_source": null,
+      "expected_source_section": null,
+      "expected_answer": null,
+      "notes": "Deliberately out of scope: nothing in the ingested content is relevant. A correctly configured pipeline should return matched: false, not a forced guess."
+    }
+  ]
+}

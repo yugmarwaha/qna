@@ -1,0 +1,94 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 402 >>
+stream
+BT
+/F1 20 Tf
+60 720 Td
+(Temperature and Sampling) Tj
+/F1 12 Tf
+0 -36 Td
+(Temperature scales the model's output probabilities before a token is sampled.) Tj
+0 -18 Td
+(Near temperature 0 the model almost always picks the most likely token,) Tj
+0 -18 Td
+(so answers are focused and repeatable.) Tj
+0 -18 Td
+(Above about 1.5 unlikely tokens are picked often and the text becomes incoherent.) Tj
+0 -18 Td
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 402 >>
+stream
+BT
+/F1 20 Tf
+60 720 Td
+(Temperature 0 Is Not Fully Deterministic) Tj
+/F1 12 Tf
+0 -36 Td
+(Even at temperature 0 the same prompt can give different answers.) Tj
+0 -18 Td
+(Batching and floating-point differences on the GPU change the scores slightly,) Tj
+0 -18 Td
+(and a tie between two tokens can then go either way.) Tj
+0 -18 Td
+(Set a fixed seed as well when you need repeatable output.) Tj
+0 -18 Td
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 314 >>
+stream
+BT
+/F1 20 Tf
+60 720 Td
+(Token Counts Are Not Universal) Tj
+/F1 12 Tf
+0 -36 Td
+(Each model family has its own tokenizer.) Tj
+0 -18 Td
+(The same text can be 100 tokens for one model and 130 for another.) Tj
+0 -18 Td
+(Do not reuse a token count from one model to budget a prompt for a different model.) Tj
+0 -18 Td
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000253 00000 n 
+0000000706 00000 n 
+0000000832 00000 n 
+0000001285 00000 n 
+0000001411 00000 n 
+0000001776 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+1846
+%%EOF
